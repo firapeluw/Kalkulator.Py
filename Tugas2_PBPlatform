@@ -1,0 +1,149 @@
+import tkinter as tk
+from tkinter import font
+
+class Kalkulator:
+    def __init__(self, master):
+        self.master = master
+        master.title("Kalkulator")
+        master.resizable(False, False)
+        master.configure(bg="#504C4C")
+        
+        # Variabel untuk menyimpan input dan hasil
+        self.current_input = ""
+        self.previous_input = ""
+        self.operation = None
+        self.reset_input = False
+        
+        # Membuat display untuk menampilkan input dan hasil
+        self.display_var = tk.StringVar()
+        self.display_var.set("0")
+        
+        # Font untuk display
+        display_font = font.Font(family="Courier", size=24, weight="bold")
+        
+        # Frame untuk display
+        display_frame = tk.Frame(master, bg='#333', relief='sunken', bd=2)
+        display_frame.grid(row=0, column=0, columnspan=4, padx=10, pady=10, sticky="ew")
+        
+        # Label untuk display
+        self.display = tk.Label(display_frame, textvariable=self.display_var, 
+                               font=display_font, bg='#333', fg='white', 
+                               anchor='e', padx=10, pady=10)
+        self.display.pack(fill='both', expand=True)
+        
+        # Tombol-tombol kalkulator
+        buttons = [
+            ('7', 1, 0), ('8', 1, 1), ('9', 1, 2), ('%', 1, 3),
+            ('4', 2, 0), ('5', 2, 1), ('6', 2, 2), ('*', 2, 3),
+            ('1', 3, 0), ('2', 3, 1), ('3', 3, 2), ('-', 3, 3),
+            ('0', 4, 0), ('=', 4, 2), ('+', 4, 3), ('C', 5, 0),
+            ('CE', 5, 1)
+        ]
+        
+        # Font untuk tombol
+        button_font = font.Font(family="Arial", size=14, weight="bold")
+        
+        # Membuat tombol-tombol
+        for (text, row, col) in buttons:
+            if text in ['=', '+', '-', '*', '%']:
+                # Tombol operasi (warna oranye)
+                btn = tk.Button(master, text=text, font=button_font, 
+                               bg="#c98930", fg='white', 
+                               command=lambda t=text: self.on_button_click(t))
+                btn.grid(row=row, column=col, padx=2, pady=2, sticky="nsew")
+            elif text in ['C', 'CE']:
+                # Tombol clear (warna merah)
+                btn = tk.Button(master, text=text, font=button_font, 
+                               bg='#ff3b30', fg='white', 
+                               command=lambda t=text: self.on_button_click(t))
+                btn.grid(row=row, column=col, padx=2, pady=2, sticky="nsew")
+            else:
+                # Tombol angka (warna abu-abu)
+                btn = tk.Button(master, text=text, font=button_font, 
+                               bg="#c7bcbc", fg='black', 
+                               command=lambda t=text: self.on_button_click(t))
+                btn.grid(row=row, column=col, padx=2, pady=2, sticky="nsew")
+            
+            # Mengatur ukuran tombol
+            master.columnconfigure(col, weight=1)
+            master.rowconfigure(row, weight=1)
+            
+        # Tombol backspace (hapus karakter terakhir)
+        backspace_btn = tk.Button(master, text='⌫', font=button_font, 
+                                 bg='#e0e0e0', fg='black', 
+                                 command=self.backspace)
+        backspace_btn.grid(row=5, column=2, columnspan=2, padx=2, pady=2, sticky="nsew")
+    
+    def on_button_click(self, button_text):
+        if button_text in '0123456789':
+            if self.reset_input:
+                self.current_input = button_text
+                self.reset_input = False
+            else:
+                self.current_input += button_text
+            self.display_var.set(self.current_input)
+            
+        elif button_text == '.':
+            if self.reset_input:
+                self.current_input = '0.'
+                self.reset_input = False
+            elif '.' not in self.current_input:
+                self.current_input += '.'
+                self.display_var.set(self.current_input)
+                
+        elif button_text in ['+', '-', '*', '%']:
+            if self.current_input:
+                self.previous_input = self.current_input
+                self.operation = button_text
+                self.current_input = ""
+                self.display_var.set(self.previous_input + " " + self.operation)
+                
+        elif button_text == '=':
+            if self.previous_input and self.operation and self.current_input:
+                try:
+                    result = self.calculate()
+                    self.display_var.set(str(result))
+                    self.current_input = str(result)
+                    self.previous_input = ""
+                    self.operation = None
+                    self.reset_input = True
+                except Exception as e:
+                    self.display_var.set("Error")
+                    self.current_input = ""
+                    
+        elif button_text == 'C':  # Clear semua
+            self.current_input = ""
+            self.previous_input = ""
+            self.operation = None
+            self.display_var.set("0")
+            
+        elif button_text == 'CE':  # Clear entry (input saat ini)
+            self.current_input = ""
+            self.display_var.set("0")
+    
+    def backspace(self):
+        if self.current_input:
+            self.current_input = self.current_input[:-1]
+            if not self.current_input:
+                self.current_input = "0"
+            self.display_var.set(self.current_input)
+    
+    def calculate(self):
+        num1 = float(self.previous_input)
+        num2 = float(self.current_input)
+        
+        if self.operation == '+':
+            return num1 + num2
+        elif self.operation == '-':
+            return num1 - num2
+        elif self.operation == '*':
+            return num1 * num2
+        elif self.operation == '%':
+            if num2 == 0:
+                raise ValueError("Division by zero")
+            return num1 / num2
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    calculator = Kalkulator(root)
+    root.mainloop()
